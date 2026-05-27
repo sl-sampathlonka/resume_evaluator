@@ -46,7 +46,10 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    google_api_key: str | None = None
+    google_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GOOGLE_API_KEY", "GEMINI_API_KEY", "google_api_key"),
+    )
     gemini_model: str = Field(
         default="gemini-2.0-flash",
         validation_alias=AliasChoices("GEMINI_MODEL", "gemini_model"),
@@ -99,6 +102,38 @@ class Settings(BaseSettings):
         default=False,
         validation_alias=AliasChoices("VLLM_SUPPORTS_VISION", "vllm_supports_vision"),
     )
+    vllm_container_name: str = Field(
+        default="vllm-vedic-gemma",
+        validation_alias=AliasChoices("VLLM_CONTAINER_NAME", "vllm_container_name"),
+    )
+    vllm_start_script: str = Field(
+        default="scripts/start_vllm_gemma4.sh",
+        validation_alias=AliasChoices("VLLM_START_SCRIPT", "vllm_start_script"),
+    )
+    vllm_container_image: str = Field(
+        default="vllm/vllm-openai:gemma4-cu130",
+        validation_alias=AliasChoices("VLLM_CONTAINER_IMAGE", "vllm_container_image"),
+    )
+    model_cache_dir: str = Field(
+        default="/home/svarupa2/model_cache",
+        validation_alias=AliasChoices("MODEL_CACHE_DIR", "model_cache_dir"),
+    )
+    hf_token: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("HF_TOKEN", "hf_token"),
+    )
+    sudo_password: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SUDO_PASSWORD", "Password", "sudo_password"),
+    )
+    api_host: str = Field(
+        default="0.0.0.0",
+        validation_alias=AliasChoices("API_HOST", "api_host"),
+    )
+    api_port: int = Field(
+        default=8080,
+        validation_alias=AliasChoices("API_PORT", "api_port"),
+    )
 
     max_upload_mb: int = Field(
         default=10,
@@ -114,6 +149,10 @@ class Settings(BaseSettings):
             "EVAL_REQUEST_TIMEOUT_SECONDS",
             "eval_request_timeout_seconds",
         ),
+    )
+    batch_eval_concurrency: int = Field(
+        default=6,
+        validation_alias=AliasChoices("BATCH_EVAL_CONCURRENCY", "batch_eval_concurrency"),
     )
     cors_origins: str = Field(
         default="http://localhost:5173,http://127.0.0.1:5173",

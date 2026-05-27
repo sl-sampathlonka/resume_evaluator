@@ -77,3 +77,12 @@ def test_providers():
     assert by_id["gemini"]["enabled"] is True
     assert by_id["bedrock_claude"]["enabled"] is False
     assert by_id["vllm"]["enabled"] is False
+
+
+def test_vllm_status():
+    r = client.get("/api/vllm/status")
+    assert r.status_code == 200
+    body = r.json()
+    assert "state" in body
+    assert "container_name" in body
+    assert "api_reachable" in body

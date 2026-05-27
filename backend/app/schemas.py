@@ -49,6 +49,22 @@ class ProvidersResponse(BaseModel):
     providers: list[ProviderInfo]
 
 
+class VllmStatusResponse(BaseModel):
+    state: str
+    container_running: bool
+    api_reachable: bool
+    model_id: str | None = None
+    container_name: str
+    health_url: str
+    message: str | None = None
+    load_in_progress: bool = False
+
+
+class VllmActionResponse(BaseModel):
+    ok: bool
+    message: str
+
+
 class JobDescriptionInfo(BaseModel):
     key: str
     name: str
