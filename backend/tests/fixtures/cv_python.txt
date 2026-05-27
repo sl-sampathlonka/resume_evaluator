@@ -1,0 +1,14 @@
+Jane Doe
+Senior Python Developer
+Email: jane.doe@example.com
+
+EXPERIENCE
+- 6 years building FastAPI and Django backend services
+- Designed REST APIs, PostgreSQL schemas, Redis caching, Docker deployments
+- Led team of 3 engineers; mentored junior developers on pytest and code review
+
+SKILLS
+Python, FastAPI, Django, SQLAlchemy, PostgreSQL, Redis, AWS, Docker, pytest
+
+EDUCATION
+BS Computer Science, State University, 2018

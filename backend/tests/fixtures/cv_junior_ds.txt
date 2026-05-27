@@ -1,0 +1,13 @@
+John Smith
+Data Analyst
+Email: john@example.com
+
+EXPERIENCE
+- 1 year internship analyzing product metrics with SQL and Python pandas
+- Built dashboards in matplotlib; ran A/B test analysis for signup funnel
+
+SKILLS
+Python, pandas, scikit-learn, SQL, Jupyter, Excel
+
+EDUCATION
+BS Statistics, 2024
