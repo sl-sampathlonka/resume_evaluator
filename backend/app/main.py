@@ -66,8 +66,11 @@ from app.schemas import (
     JobDescriptionsResponse,
     ProviderInfo,
     ProvidersResponse,
+    VllmActionResponse,
+    VllmStatusResponse,
 )
 from app.services.batch_worker import process_batch
+from app.services import vllm_manager
 from app.services.jd_service import create_jd, delete_jd, get_jd_by_key, list_jds, update_jd
 from app.utils.storage import dedupe_path, extension_of, is_allowed_file, safe_filename
 
@@ -80,7 +83,7 @@ def _provider_configured(settings: Settings, p: EvalProvider) -> tuple[bool, str
             ok = bool(settings.google_api_key) or bool(settings.google_cloud_project)
             return ok, None if ok else "Set GOOGLE_API_KEY or GOOGLE_CLOUD_PROJECT for Vertex AI"
         ok = bool(settings.google_api_key)
-        return ok, None if ok else "Set GOOGLE_API_KEY"
+        return ok, None if ok else "Set GOOGLE_API_KEY in .env (get key from Google AI Studio)"
     if p == EvalProvider.bedrock_claude:
         if not (settings.aws_region and settings.bedrock_claude_model_id):
             return False, "Set AWS_REGION and BEDROCK_CLAUDE_MODEL_ID"
@@ -176,9 +179,9 @@ def create_app() -> FastAPI:
     @app.get("/api/providers", response_model=ProvidersResponse)
     def providers(s: Settings = Depends(get_settings)) -> ProvidersResponse:
         labels = {
-            EvalProvider.gemini: "Google Gemini",
-            EvalProvider.bedrock_claude: "AWS Bedrock — Claude Opus",
-            EvalProvider.vllm: "Local Gemma (vLLM)",
+            EvalProvider.gemini: "Soulax",
+            EvalProvider.bedrock_claude: "Soulax",
+            EvalProvider.vllm: "Soulax",
         }
         rows: list[ProviderInfo] = []
         for p in EvalProvider:
@@ -201,6 +204,34 @@ def create_app() -> FastAPI:
                 )
             )
         return ProvidersResponse(providers=rows)
+
+    @app.get("/api/vllm/status", response_model=VllmStatusResponse)
+    def vllm_status(s: Settings = Depends(get_settings)) -> VllmStatusResponse:
+        st = vllm_manager.get_status(s)
+        return VllmStatusResponse(
+            state=st.state.value,
+            container_running=st.container_running,
+            api_reachable=st.api_reachable,
+            model_id=st.model_id,
+            container_name=st.container_name,
+            health_url=st.health_url,
+            message=st.message,
+            load_in_progress=st.load_in_progress,
+        )
+
+    @app.post("/api/vllm/load", response_model=VllmActionResponse)
+    def vllm_load(s: Settings = Depends(get_settings)) -> VllmActionResponse:
+        ok, msg = vllm_manager.load_model(s)
+        if not ok:
+            raise HTTPException(status_code=500, detail=msg)
+        return VllmActionResponse(ok=True, message=msg)
+
+    @app.post("/api/vllm/stop", response_model=VllmActionResponse)
+    def vllm_stop(s: Settings = Depends(get_settings)) -> VllmActionResponse:
+        ok, msg = vllm_manager.stop_model(s)
+        if not ok:
+            raise HTTPException(status_code=500, detail=msg)
+        return VllmActionResponse(ok=True, message=msg)
 
     @app.get("/api/jds", response_model=JobDescriptionsResponse)
     def list_jds_endpoint(db: Session = Depends(get_db)) -> JobDescriptionsResponse:
@@ -288,6 +319,8 @@ def create_app() -> FastAPI:
         ok, msg = _provider_configured(s, prov)
         if not ok:
             raise HTTPException(status_code=400, detail=msg or "Provider not configured")
+        if prov == EvalProvider.vllm and not vllm_manager.api_is_reachable(s):
+            raise HTTPException(status_code=400, detail="vLLM server not reachable. Load the model first.")
 
         override_model = model_id.strip() if model_id and model_id.strip() else None
         jds = _resolve_jds(db, jd_keys)

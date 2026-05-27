@@ -1,4 +1,4 @@
-import { isProviderSelectable, type ProviderInfo } from '../api/client'
+import { isProviderReady, isProviderVisible, type ProviderInfo } from '../api/client'
 
 type Props = {
   providers: ProviderInfo[]
@@ -17,15 +17,13 @@ function providerSuffix(p: ProviderInfo): string {
 export function ModelPicker({ providers, provider, modelId, onProviderChange, onModelChange }: Props) {
   const current = providers.find((p) => p.id === provider)
   const options = current?.model_options ?? []
-  const selectable = isProviderSelectable
-
   return (
     <div className="grid grid-two">
       <div className="field">
-        <label htmlFor="provider">Evaluation model</label>
+        <label htmlFor="provider">Soulax</label>
         <select id="provider" value={provider} onChange={(e) => onProviderChange(e.target.value)}>
           {providers.map((p) => (
-            <option key={p.id} value={p.id} disabled={!selectable(p)}>
+            <option key={p.id} value={p.id} disabled={!isProviderVisible(p)}>
               {p.label}
               {providerSuffix(p)}
             </option>
@@ -35,7 +33,10 @@ export function ModelPicker({ providers, provider, modelId, onProviderChange, on
           <p className="field-note">This provider is disabled by server configuration.</p>
         )}
         {current && current.enabled && !current.configured && current.detail && (
-          <p className="field-note" style={{ color: 'var(--danger)' }}>{current.detail}</p>
+          <p className="field-note" style={{ color: 'var(--danger)' }}>
+            {current.detail}
+            {current.id === 'gemini' && ' Add GOOGLE_API_KEY in .env and restart the backend.'}
+          </p>
         )}
       </div>
       <div className="field">
@@ -47,7 +48,7 @@ export function ModelPicker({ providers, provider, modelId, onProviderChange, on
           value={modelId}
           onChange={(e) => onModelChange(e.target.value)}
           placeholder={current?.default_model_id ?? 'Model identifier'}
-          disabled={!current || !selectable(current)}
+          disabled={!current || !isProviderVisible(current)}
         />
         <datalist id="model-options">
           {options.map((m) => (

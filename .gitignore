@@ -1,9 +1,21 @@
+# Local GitHub workflow notes (not committed)
+GITHUB_WORKFLOW.md
+
+# Environment / secrets (keep .env.example tracked)
 .env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 backend/data/cv_evaluator.db
+backend/data/*.log
 backend/data/uploads/*
 !backend/data/uploads/.gitkeep
 frontend/node_modules/

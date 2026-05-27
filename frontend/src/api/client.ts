@@ -1,3 +1,14 @@
+/** Display name shown in UI for all providers. */
+export const SOULAX_PROVIDER_LABELS: Record<string, string> = {
+  gemini: 'Soulax',
+  bedrock_claude: 'Soulax',
+  vllm: 'Soulax',
+}
+
+export function providerDisplayLabel(providerId: string): string {
+  return SOULAX_PROVIDER_LABELS[providerId] ?? providerId
+}
+
 export interface ProviderInfo {
   id: string
   label: string
@@ -8,8 +19,19 @@ export interface ProviderInfo {
   model_options: string[]
 }
 
-export function isProviderSelectable(p: ProviderInfo): boolean {
+/** Provider is shown and can be chosen in the dropdown. */
+export function isProviderVisible(p: ProviderInfo): boolean {
+  return p.enabled
+}
+
+/** Provider is ready to run evaluations (credentials present). */
+export function isProviderReady(p: ProviderInfo): boolean {
   return p.configured && p.enabled
+}
+
+/** @deprecated Use isProviderVisible / isProviderReady */
+export function isProviderSelectable(p: ProviderInfo): boolean {
+  return isProviderReady(p)
 }
 
 export interface JobDescriptionInfo {
@@ -143,6 +165,35 @@ export async function fetchBatch(batchId: string): Promise<EvaluationBatchDetail
 
 export async function fetchHistory(): Promise<{ batches: EvaluationBatchSummary[]; total: number }> {
   const res = await fetch('/api/evaluations?limit=50')
+  if (!res.ok) throw new Error(await parseError(res))
+  return res.json()
+}
+
+export interface VllmStatus {
+  state: string
+  container_running: boolean
+  api_reachable: boolean
+  model_id?: string | null
+  container_name: string
+  health_url: string
+  message?: string | null
+  load_in_progress: boolean
+}
+
+export async function fetchVllmStatus(): Promise<VllmStatus> {
+  const res = await fetch('/api/vllm/status')
+  if (!res.ok) throw new Error(await parseError(res))
+  return res.json()
+}
+
+export async function loadVllmModel(): Promise<{ ok: boolean; message: string }> {
+  const res = await fetch('/api/vllm/load', { method: 'POST' })
+  if (!res.ok) throw new Error(await parseError(res))
+  return res.json()
+}
+
+export async function stopVllmModel(): Promise<{ ok: boolean; message: string }> {
+  const res = await fetch('/api/vllm/stop', { method: 'POST' })
   if (!res.ok) throw new Error(await parseError(res))
   return res.json()
 }

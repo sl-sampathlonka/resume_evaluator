@@ -4,7 +4,8 @@ import {
   fetchHistory,
   fetchJds,
   fetchProviders,
-  isProviderSelectable,
+  isProviderReady,
+  isProviderVisible,
   submitBatch,
   updateJd,
   type EvaluationBatchDetail,
@@ -18,6 +19,7 @@ import { JdAdminPanel } from './components/JdAdminPanel'
 import { JdSelector } from './components/JdSelector'
 import { ModelPicker } from './components/ModelPicker'
 import { ResultsPanel } from './components/ResultsPanel'
+import { VllmControl } from './components/VllmControl'
 
 type Tab = 'evaluate' | 'admin'
 
@@ -44,8 +46,10 @@ export default function App() {
   const [activeBatch, setActiveBatch] = useState<EvaluationBatchDetail | null>(null)
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null)
   const [history, setHistory] = useState<EvaluationBatchSummary[]>([])
+  const [vllmReady, setVllmReady] = useState(false)
 
   const jdDirty = activeJdKey !== null && jdText !== savedJdText
+  const showVllmControl = provider === 'vllm'
 
   const reloadJds = useCallback(async () => {
     const j = await fetchJds()
@@ -59,7 +63,7 @@ export default function App() {
         setProviders(p)
         setJds(j)
         setHistory(h.batches)
-        const active = p.find((x) => isProviderSelectable(x))
+        const active = p.find((x) => isProviderReady(x)) ?? p.find((x) => isProviderVisible(x))
         if (active) {
           setProvider(active.id)
           setModelId(active.default_model_id ?? '')
@@ -72,6 +76,13 @@ export default function App() {
     const h = await fetchHistory()
     setHistory(h.batches)
   }, [])
+
+  useEffect(() => {
+    if (!vllmReady) return
+    fetchProviders()
+      .then(setProviders)
+      .catch(() => undefined)
+  }, [vllmReady])
 
   useEffect(() => {
     if (!activeBatchId) return
@@ -158,11 +169,15 @@ export default function App() {
     return Boolean(jd?.text.trim())
   })
 
+  const currentProvider = providers.find((p) => p.id === provider)
+  const providerOk = currentProvider && isProviderReady(currentProvider)
+  const vllmBlocked = provider === 'vllm' && !vllmReady
   const canSubmit =
     files.length > 0 &&
     selectedJdKeys.length > 0 &&
     selectedJdsHaveText &&
-    providers.find((p) => p.id === provider && isProviderSelectable(p))
+    providerOk &&
+    !vllmBlocked
 
   const handleSubmit = async () => {
     setError(null)
@@ -278,6 +293,12 @@ export default function App() {
               onProviderChange={handleProviderChange}
               onModelChange={setModelId}
             />
+            <VllmControl visible={showVllmControl} onStatusChange={setVllmReady} />
+            {vllmBlocked && (
+              <p className="field-note" style={{ color: 'var(--danger)', marginTop: '8px' }}>
+                Load Soulax before running evaluation.
+              </p>
+            )}
             <div className="toolbar toolbar--sticky" style={{ marginTop: '20px' }}>
               <button
                 type="button"

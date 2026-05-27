@@ -1,4 +1,4 @@
-import type { EvaluationBatchDetail, EvaluationBatchSummary } from '../api/client'
+import { providerDisplayLabel, type EvaluationBatchDetail, type EvaluationBatchSummary } from '../api/client'
 
 type Props = {
   history: EvaluationBatchSummary[]
@@ -26,7 +26,7 @@ export function HistoryPanel({ history, activeBatchId, onSelect, detail }: Props
           <thead>
             <tr>
               <th>Time</th>
-              <th>Provider</th>
+              <th>Soulax</th>
               <th>Items</th>
               <th>Status</th>
             </tr>
@@ -39,7 +39,7 @@ export function HistoryPanel({ history, activeBatchId, onSelect, detail }: Props
                 onClick={() => onSelect(b.id)}
               >
                 <td>{new Date(b.created_at).toLocaleString()}</td>
-                <td>{b.provider}</td>
+                <td>{providerDisplayLabel(b.provider)}</td>
                 <td>
                   {b.completed_items}/{b.total_items}
                   {b.failed_items > 0 && ` (${b.failed_items} failed)`}
